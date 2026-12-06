@@ -112,6 +112,20 @@ weight: 1
 
 Accuracy is the hardest: a value can be complete, valid and consistent and still wrong. It usually needs a trusted reference to compare with (the source system, a ledger, a sample checked by a person). **Volume** and **distribution** checks (sudden drops in row count, a column's null rate jumping from 1% to 40%) catch the problems no one thought to write a rule for.
 
+### A unique key can still match the wrong records
+
+A row-count check and a uniqueness test are useful, but neither proves that a key refers to the same entity across two exports. In two snapshots of the City of Toronto's bicycle-parking dataset (28 November and 4 December 2026), each file contains 17,137 records, and each candidate key is unique within its own file.
+
+| Join key | Matched | Wrong asset ID |
+|---|---:|---:|
+| City asset `ID` | 17,137 | 0 |
+| Export `_id` | 17,137 | 16,944 |
+| `OBJECTID` | 11,049 | 10,834 |
+
+“Wrong asset ID” counts matched pairs that refer to different city assets. Before using a join to carry values forward, check that the key is non-null, unique and stable across refreshes. Reconcile matched records against an independent asset identifier (where available) and report unmatched records; a full row count with mismatched identities must not pass the check.
+
+The [reproducible snapshot comparison](https://spreadsheettoapp.ai/case-studies/toronto-bike-parking-status#verify-asset-id-joins) includes the two dated identifier-only CSVs and a Python standard-library script. The counts describe those two snapshots, not every refresh or the accuracy of the city's other fields.
+
 ## Where to check
 
 - **At ingestion**: schema, required fields, types and duplicates on raw data, as close to the source as possible. Cheapest place to catch a broken producer.
